@@ -17,7 +17,8 @@ const [newContact, setNewContact] = useState({
     setNewContact({
       name: "",
       email: "",
-      phone: ""
+      phone: "",
+	  address: ""
     });
   };
 
@@ -84,6 +85,16 @@ const [newContact, setNewContact] = useState({
 									value={newContact.phone}
 									onChange={(e) =>
 										setNewContact({ ...newContact, phone: e.target.value })
+									}
+								/>
+
+								<input
+									type="address"
+									className="form-control my-2"
+									placeholder="Address"
+									value={newContact.address}
+									onChange={(e) =>
+										setNewContact({ ...newContact, address: e.target.value })
 									}
 								/>
 							</div>

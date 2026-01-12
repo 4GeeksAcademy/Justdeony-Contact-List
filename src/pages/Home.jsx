@@ -24,7 +24,7 @@ export const Home = () => {
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({
 				...contact,
-				address: "Road St. 12345"
+				address: " Unknown ",  // Default empty address
 			})
 		})
 			.then(res => {
@@ -59,10 +59,7 @@ export const Home = () => {
 			headers: {
 				"Content-Type": "application/json"
 			},
-			body: JSON.stringify({
-				...editContact,
-				address: contactToEdit.address || "Road St. 12345"
-			})
+			body: JSON.stringify(editContact)
 		})
 			.then(res => {
 				if (!res.ok) {
@@ -71,12 +68,13 @@ export const Home = () => {
 				}
 				return res.json();
 			})
-			.then(updatedContact => {
-				if (!updatedContact) return;
-
+			.then(() => {
 				dispatch({
 					type: "update_contact",
-					payload: updatedContact
+					payload: {
+						...contactToEdit,
+						...editContact
+					}
 				});
 			});
 	};
@@ -91,6 +89,7 @@ export const Home = () => {
 					console.error("Failed to delete contact :(");
 					return;
 				}
+				fetchContacts();
 
 				dispatch({
 					type: "delete_contact",
@@ -101,6 +100,16 @@ export const Home = () => {
 
 
 	// API Setup and Sync
+const fetchContacts = () => {
+  fetch(`${API_BASE}/agendas/${AGENDA}/contacts`)
+    .then(res => res.json())
+    .then(data => {
+      dispatch({
+        type: "set_contacts",
+        payload: data.contacts
+      });
+    });
+};
 
 	// Create Agenda
 	useEffect(() => {
@@ -110,12 +119,9 @@ export const Home = () => {
 	}, []);
 
 	useEffect(() => {
-		fetch(`${API_BASE}/agendas/${AGENDA}/contacts`)
-			.then(res => res.json())
-			.then(data => {
-				dispatch({ type: "set_contacts", payload: data.contacts });
-			});
-	}, []);
+  fetchContacts();
+}, []);
+
 
 
 	// Adding New Contact onto the List

@@ -52,6 +52,16 @@ export const EditContact = ({ editContact, setEditContact, onSave }) => {
                             setEditContact({ ...editContact, phone: e.target.value })
                         }
                     />
+
+                    <input
+                        type="address"
+                        className="form-control my-4"
+                        placeholder="Address"
+                        value={editContact.address}
+                        onChange={(e) =>
+                            setEditContact({ ...editContact, address: e.target.value })
+                        }
+                    />
                 </div>
                 <div className="modal-footer">
                     <button
