@@ -1,16 +1,14 @@
 import rigoImageUrl from "../assets/img/rigo-baby.jpg";
 import useGlobalReducer from "../hooks/useGlobalReducer.jsx";
-import { useState } from "react";
-
+import { useState, useEffect } from "react";
+import { AddContact } from "./AddContact.jsx";
+import { EditContact } from "./EditContact.jsx";
 
 export const Home = () => {
+	const API_BASE = "https://playground.4geeks.com/contact";
+	const AGENDA = "deony-lop"; // must stay consistent
 
 	const { store, dispatch } = useGlobalReducer()
-	const [newContact, setNewContact] = useState({
-		name: "",
-		email: "",
-		phone: ""
-	});
 
 	const [contactToEdit, setContactToEdit] = useState(null); // store contact being edited
 	const [editContact, setEditContact] = useState({
@@ -19,121 +17,168 @@ export const Home = () => {
 		phone: ""
 	});
 
+	// Handle creating a new contact
+	const handleCreateContact = (contact) => {
+		fetch(`${API_BASE}/agendas/${AGENDA}/contacts`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				...contact,
+				address: "Road St. 12345"
+			})
+		})
+			.then(res => {
+				if (!res.ok) {
+					console.error("Failed to create contact");
+					return;
+				}
+				return res.json();
+			})
+			.then(apiContact => {
+				if (!apiContact || !apiContact.id) {
+					console.error("API did not return a valid contact");
+					return;
+				}
+
+				dispatch({
+					type: "add_contact",
+					payload: apiContact
+				});
+			});
+
+	};
+
+
+
+	// Handle saving edited contact
+	const handleSaveEdit = () => {
+		if (!contactToEdit) return;
+
+		fetch(`${API_BASE}/agendas/${AGENDA}/contacts/${contactToEdit.id}`, {
+			method: "PUT",
+			headers: {
+				"Content-Type": "application/json"
+			},
+			body: JSON.stringify({
+				...editContact,
+				address: contactToEdit.address || "Road St. 12345"
+			})
+		})
+			.then(res => {
+				if (!res.ok) {
+					console.error("Failed to update contact");
+					return;
+				}
+				return res.json();
+			})
+			.then(updatedContact => {
+				if (!updatedContact) return;
+
+				dispatch({
+					type: "update_contact",
+					payload: updatedContact
+				});
+			});
+	};
+
+	// Handle deleting a contact
+	const handleDeleteContact = (id) => {
+		fetch(`${API_BASE}/agendas/${AGENDA}/contacts/${id}`, {
+			method: "DELETE"
+		})
+			.then(res => {
+				if (!res.ok) {
+					console.error("Failed to delete contact :(");
+					return;
+				}
+
+				dispatch({
+					type: "delete_contact",
+					payload: { id }
+				});
+			});
+	};
+
+
+	// API Setup and Sync
+
+	// Create Agenda
+	useEffect(() => {
+		fetch(`${API_BASE}/agendas/${AGENDA}`, {
+			method: "POST"
+		}).catch(() => { });
+	}, []);
+
+	useEffect(() => {
+		fetch(`${API_BASE}/agendas/${AGENDA}/contacts`)
+			.then(res => res.json())
+			.then(data => {
+				dispatch({ type: "set_contacts", payload: data.contacts });
+			});
+	}, []);
 
 
 	// Adding New Contact onto the List
-	const handleAddContact = () => {
-		if (!newContact.name.trim()) return;
+	// const handleAddContact = () => {
+	// 	if (!newContact.name.trim()) return;
 
-		dispatch({
-			type: "add_contact",
-			payload: {
-				id: store.contacts.length
-					? store.contacts[store.contacts.length - 1].id + 1
-					: 1,
-				name: newContact.name,
-				email: newContact.email,
-				phone: newContact.phone,
-				address: ""
-			}
-		});
+	// 	dispatch({
+	// 		type: "add_contact",
+	// 		payload: {
+	// 			id: store.contacts.length
+	// 				? store.contacts[store.contacts.length - 1].id + 1
+	// 				: 1,
+	// 			name: newContact.name,
+	// 			email: newContact.email,
+	// 			phone: newContact.phone,
+	// 			address: ""
+	// 		}
+	// 	});
 
-		setNewContact({
-			name: "",
-			email: "",
-			phone: ""
-		});
-	};
+	// 	setNewContact({
+	// 		name: "",
+	// 		email: "",
+	// 		phone: ""
+	// 	});
+	// };
+
+
+
 
 	return (
-		<div className="container mt-5">
-			<h1 className="text-center">Contacts</h1>
+		<>
+			<AddContact onCreate={handleCreateContact} />
 
-			{/* Button trigger modal */}
-			<button
-				type="button"
-				className="btn btn-primary mb-3"
-				data-bs-toggle="modal"
-				data-bs-target="#addContactModal"
-			>
-				Add New Contact
-			</button>
 
-			{/* Modal */}
-			<div
-				className="modal fade"
-				id="addContactModal"
-				tabIndex="-1"
-				aria-labelledby="addContactLabel"
-				aria-hidden="true"
-			>
-				<div className="modal-dialog">
-					<div className="modal-content">
-						<div className="modal-header">
-							<h5 className="modal-title" id="addContactLabel">
-								Add New Contact
-							</h5>
-							<button
-								type="button"
-								className="btn-close"
-								data-bs-dismiss="modal"
-								aria-label="Close"
-							></button>
-						</div>
-						<div className="modal-body">
-							<input
-								type="text"
-								className="form-control mb-2"
-								placeholder="Name"
-								value={newContact.name}
-								onChange={(e) =>
-									setNewContact({ ...newContact, name: e.target.value })
-								}
-							/>
+			<EditContact
+				editContact={editContact}
+				setEditContact={setEditContact}
+				onSave={handleSaveEdit}
+			/>
 
-							<input
-								type="email"
-								className="form-control mb-2"
-								placeholder="Email"
-								value={newContact.email}
-								onChange={(e) =>
-									setNewContact({ ...newContact, email: e.target.value })
-								}
-							/>
+			{/* <ul className="list-group mt-3">
+				{store.contacts.map((contact) => (
+					<li key={contact.id} className="list-group-item">
+						<h5>{contact.name}</h5>
 
-							<input
-								type="text"
-								className="form-control"
-								placeholder="Phone"
-								value={newContact.phone}
-								onChange={(e) =>
-									setNewContact({ ...newContact, phone: e.target.value })
-								}
-							/>
-						</div>
-
-						<div className="modal-footer">
-							<button
-								type="button"
-								className="btn btn-secondary"
-								data-bs-dismiss="modal"
-							>
-								Close
-							</button>
-
-							<button
-								type="button"
-								className="btn btn-primary"
-								data-bs-dismiss="modal"
-								onClick={handleAddContact}
-							>
-								Save Contact
-							</button>
-						</div>
-
-					</div>
-				</div>
-			</div>
+						<button
+							className="btn btn-warning"
+							data-bs-toggle="modal"
+							data-bs-target="#editModal"
+							onClick={() => {
+								setContactToEdit(contact);
+								setEditContact({
+									name: contact.name,
+									email: contact.email,
+									phone: contact.phone
+								});
+							}}
+						>
+							Edit
+						</button>
+					</li>
+				))}
+			</ul> */}
 
 
 			{/* Contacts list */}
@@ -147,10 +192,8 @@ export const Home = () => {
 						<span
 							className="badge bg-danger me-2"
 							role="button"
-							onClick={() => {
-								dispatch({ type: "delete_contact", payload: { id: contact.id } });
-							}
-							}
+							onClick={() => handleDeleteContact(contact.id)}
+
 						>
 							Delete
 						</span>
@@ -179,87 +222,7 @@ export const Home = () => {
 
 
 
-			{/* Edit modal */}
-			<div
-				className="modal fade"
-				id="editModal"
-				tabIndex="-1"
-				aria-hidden="true"
-			>
-				<div className="modal-dialog">
-					<div className="modal-content">
 
-						<div className="modal-header">
-							<h5 className="modal-title">Edit Contact</h5>
-							<button
-								type="button"
-								className="btn-close"
-								data-bs-dismiss="modal"
-							></button>
-						</div>
-
-						<div className="modal-body">
-							<h1>Edit Profile</h1>
-							<input
-								type="Name"
-								className="form-control mb-4"
-								value={editContact.name}
-								onChange={(e) =>
-									setEditContact({ ...editContact, name: e.target.value })}
-							/>
-
-
-							<input
-								type="email"
-								className="form-control mb-4"
-								placeholder="Email"
-								value={editContact.email}
-								onChange={(e) =>
-									setEditContact({ ...editContact, email: e.target.value })
-								}
-							/>
-
-							<input
-								type="text"
-								className="form-control"
-								placeholder="Phone"
-								value={editContact.phone}
-								onChange={(e) =>
-									setEditContact({ ...editContact, phone: e.target.value })
-								}
-							/>
-						</div>
-						<div className="modal-footer">
-							<button
-								type="button"
-								className="btn btn-secondary"
-								data-bs-dismiss="modal"
-							>
-								Cancel
-							</button>
-
-							<button
-								type="button"
-								className="btn btn-primary"
-								data-bs-dismiss="modal"
-								onClick={() => {
-									dispatch({
-										type: "update_contact",
-										payload: {
-											...contactToEdit,
-											...editContact
-										}
-
-									});
-								}}
-							>
-								Save Changes
-							</button>
-						</div>
-
-					</div>
-				</div>
-			</div>
-		</div>
+		</>
 	);
 };

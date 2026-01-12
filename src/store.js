@@ -1,27 +1,20 @@
-export const initialStore=()=>{
-  return{
+export const initialStore = () => {
+  return {
     message: "",
-    contacts: [
-      {
-        id: 1,
-        name: "John Doe",
-        address: "",
-        phone: "",
-        email: "",
-      },
-      {
-        id: 2,
-        name: "Justina Katsuya",
-        address: "",
-        phone: "",
-        email: "",
-      }
-    ]
+    contacts: []
   }
 }
 
 export default function storeReducer(store, action = {}) {
   switch (action.type) {
+
+
+    // READ
+    case "set_contacts":
+      return {
+        ...store,
+        contacts: action.payload
+      };
 
     // CREATE
     case "add_contact":
@@ -35,11 +28,10 @@ export default function storeReducer(store, action = {}) {
       return {
         ...store,
         contacts: store.contacts.map(contact =>
-          contact.id === action.payload.id
-            ? action.payload
-            : contact
+          contact.id === action.payload.id ? action.payload : contact
         )
       };
+
 
     // DELETE
     case "delete_contact":
